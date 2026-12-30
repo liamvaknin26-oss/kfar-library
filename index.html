@@ -1,0 +1,162 @@
+<!DOCTYPE html>
+<html lang="he" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>ספריית כפר הילדים</title>
+  <style>
+    body {
+      font-family: Arial, sans-serif;
+      background: #f5f7fa;
+      margin: 0;
+      padding: 16px;
+      color: #222;
+    }
+    .container {
+      max-width: 600px;
+      margin: 0 auto;
+      background: #fff;
+      padding: 18px;
+      border-radius: 12px;
+      box-shadow: 0 2px 8px rgba(0, 0, 0, 0.08);
+    }
+    h1 {
+      margin-top: 0;
+      font-size: 22px;
+    }
+    .form-row {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
+    }
+    input {
+      flex: 1;
+      min-width: 140px;
+      padding: 10px;
+      border: 1px solid #ccc;
+      border-radius: 8px;
+      font-size: 15px;
+    }
+    button {
+      padding: 10px 14px;
+      border: none;
+      border-radius: 8px;
+      background: #2563eb;
+      color: #fff;
+      font-size: 15px;
+      cursor: pointer;
+    }
+    button.delete-btn {
+      background: #dc2626;
+      padding: 6px 10px;
+      font-size: 13px;
+    }
+    ul {
+      list-style: none;
+      padding: 0;
+      margin: 0;
+    }
+    li {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 10px;
+      border-bottom: 1px solid #eee;
+      gap: 8px;
+    }
+    .status {
+      font-size: 13px;
+      color: #555;
+      margin-bottom: 10px;
+    }
+  </style>
+</head>
+<body>
+  <div class="container">
+    <h1>ספריית כפר הילדים</h1>
+    <div id="status" class="status">טוען ספרים מהשרת...</div>
+
+    <div class="form-row">
+      <input id="titleInput" type="text" placeholder="שם הספר" />
+      <input id="authorInput" type="text" placeholder="שם המחבר" />
+      <button type="button" onclick="addBook()">הוסף</button>
+    </div>
+
+    <ul id="booksList"></ul>
+  </div>
+
+  <script>
+    let books = [];
+
+    async function loadBooks() {
+      const statusEl = document.getElementById("status");
+      try {
+        const res = await fetch("/api/books");
+        books = await res.json();
+        renderBooks();
+        statusEl.textContent = `מחובר לשרת (${books.length} ספרים)`;
+      } catch (err) {
+        statusEl.textContent = "שגיאה בטעינת הספרים מהשרת";
+      }
+    }
+
+    async function saveBooks() {
+      const statusEl = document.getElementById("status");
+      statusEl.textContent = "שומר בשרת...";
+      try {
+        await fetch("/api/books", {
+          method: "POST",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ books })
+        });
+        statusEl.textContent = `נשמר בשרת (${books.length} ספרים)`;
+      } catch (err) {
+        statusEl.textContent = "שגיאה בשמירה לשרת";
+      }
+    }
+
+    async function addBook() {
+      const titleInput = document.getElementById("titleInput");
+      const authorInput = document.getElementById("authorInput");
+      const title = titleInput.value.trim();
+      const author = authorInput.value.trim();
+      if (!title) return;
+
+      books.push({ id: Date.now(), title, author });
+      titleInput.value = "";
+      authorInput.value = "";
+      renderBooks();
+      await saveBooks();
+    }
+
+    async function removeBook(id) {
+      books = books.filter(b => b.id !== id);
+      renderBooks();
+      await saveBooks();
+    }
+
+    function renderBooks() {
+      const list = document.getElementById("booksList");
+      list.innerHTML = "";
+      books.forEach(book => {
+        const li = document.createElement("li");
+        const span = document.createElement("span");
+        span.textContent = book.author ? `${book.title} – ${book.author}` : book.title;
+
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = "delete-btn";
+        btn.textContent = "מחק";
+        btn.onclick = () => removeBook(book.id);
+
+        li.appendChild(span);
+        li.appendChild(btn);
+        list.appendChild(li);
+      });
+    }
+
+    loadBooks();
+  </script>
+</body>
+</html>
